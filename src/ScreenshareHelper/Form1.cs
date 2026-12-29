@@ -75,6 +75,8 @@ namespace ScreenshareHelper
         public AppMode Mode => mode;
 
         /// <summary>The window shows the mirrored capture area (normal mode, inactive); otherwise it shows the setup buttons.</summary>
+        private AreaFrameForm areaFrame; // normal and camera mode
+        private long areaFrameOnTop;
         private readonly OwnWindowMask ownWindowMask = new OwnWindowMask();
         private bool Mirroring => mode == AppMode.Normal && !isActive;
 
@@ -187,6 +189,7 @@ namespace ScreenshareHelper
 
         private void CaptureTimer_Tick(object sender, EventArgs e)
         {
+            UpdateAreaFrame();
             // the window only needs frames while it mirrors, the virtual camera always
             if (!(Mirroring || virtualCamera != null) || closing || capture == null || windowLock.MustFreeze(SharedArea))
                 return;
@@ -511,6 +514,32 @@ namespace ScreenshareHelper
             virtualCamera?.Dispose();
             virtualCamera = null;
             cameraError = null;
+        }
+
+        /// <summary>Normal and camera mode: keeps the red frame around the shared area. The virtual monitor has its own.</summary>
+        private void UpdateAreaFrame()
+        {
+            var area = SharedArea;
+            if (closing || mode == AppMode.VirtualMonitor || !ShowAreaFrame || area.Width <= 0 || area.Height <= 0)
+            {
+                areaFrame?.Dispose();
+                areaFrame = null;
+                return;
+            }
+
+            if (areaFrame == null)
+            {
+                areaFrame = new AreaFrameForm(area);
+                areaFrame.Show();
+            }
+            else if (areaFrame.Area != area)
+                areaFrame.SetArea(area);
+            // other topmost windows (e.g. the Teams sharing bar) may have covered the frame
+            if (Environment.TickCount64 - areaFrameOnTop > 1000)
+            {
+                areaFrameOnTop = Environment.TickCount64;
+                areaFrame.BringToTop();
+            }
         }
 
         private void CloseVirtualMonitor()
@@ -1010,6 +1039,7 @@ namespace ScreenshareHelper
             if (mode == AppMode.Normal)
                 SaveWindowPosition();
             captureTimer.Stop();
+            UpdateAreaFrame(); // removes it
             virtualMonitorWatchdog.Stop();
             layoutSettleTimer.Stop();
             windowLock.Dispose();

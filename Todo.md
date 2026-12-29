@@ -11,7 +11,6 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 
 ## Features
 - [ ] 🔴 **#4 Bring snapped process to front** when using `-n`/`-i` (open GitHub issue).
-- [ ] 🟡 **Visible capture border**: show a thin frame around the capture area (not captured itself) so you can see what is shared. Done for the virtual monitor area (`AreaFrameForm`), could be reused for the normal capture area.
 - [ ] 🟡 **Capture follow-ups**: DXGI only captures the monitor under the area center (no areas spanning two monitors) and ignore rotated monitors; double-buffered staging texture to cut the ~5 ms readback stall; WinForms timer caps at ~20–30 ticks/s.
 - [ ] 🟡 **Virtual camera follow-ups**: feedback from the pre-release (Teams image quality, other apps); code signing for the camera DLL.
 - [ ] 🟡 **Virtual monitor follow-ups**: render on the GPU (D3D11 swap chain, the DXGI frame is already a texture) instead of GDI+ scaling on the CPU; exact resolutions via custom modes (`HKLM\SOFTWARE\Parsecdd`, needs admin); silent driver install (`/S`, verify the Parsec signature) instead of running the interactive installer; "give control" in Teams maps to the virtual monitor, not the area; feedback from the pre-release.
@@ -31,6 +30,7 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 - [ ] 🟢 README: fix typos, add a GIF/screenshot of the tool in action.
 
 ## Done
+- [x] Red frame around the shared area in all modes, not only for the virtual monitor
 - [x] `CommandLineParser` 2.8.0 → 2.9.1, `Vortice.Direct3D11` 3.8.3 → 3.9.0 (Dependabot, #35, #36)
 - [x] Normal mode: a window that overlaps its capture area never mirrors itself, that part of the picture stays gray (`OwnWindowMask`, #27); it stays where it is in the z-order
 - [x] Saved areas: save the current area under a name (per monitor layout), switch, rename and delete in the tray menu (#27)

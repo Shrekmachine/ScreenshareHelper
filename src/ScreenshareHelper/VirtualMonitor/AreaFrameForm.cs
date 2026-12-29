@@ -6,7 +6,7 @@ using System.Windows.Forms;
 namespace ScreenshareHelper.VirtualMonitor
 {
     /// <summary>
-    /// 1px red frame just outside the virtual monitor area, so you can see what is shared while the main window
+    /// 1px red frame just outside the shared area, so you can see what is shared while the main window
     /// is somewhere else. Click-through, never activated, always on top and excluded from screen capture.
     /// </summary>
     public sealed class AreaFrameForm : Form
@@ -15,7 +15,7 @@ namespace ScreenshareHelper.VirtualMonitor
 
         public AreaFrameForm(Rectangle area)
         {
-            Text = "ScreenshareHelper virtual monitor area";
+            Text = "ScreenshareHelper area";
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = false;
@@ -23,6 +23,8 @@ namespace ScreenshareHelper.VirtualMonitor
             BackColor = Color.Red;
             SetArea(area);
         }
+
+        public Rectangle Area => Rectangle.Inflate(frameBounds, -1, -1);
 
         /// <summary>Moves the frame around another area.</summary>
         public void SetArea(Rectangle area)

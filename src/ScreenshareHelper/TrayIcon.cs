@@ -105,7 +105,6 @@ namespace ScreenshareHelper
             followWindow.Checked = owner.FollowingWindow;
             lockWindow.Enabled = followWindow.Enabled = owner.CanLockWindow;
             areaFrame.Checked = owner.ShowAreaFrame;
-            areaFrame.Enabled = mode == AppMode.VirtualMonitor;
             mouse.Checked = owner.CopyMouse;
             autostart.Checked = Autostart;
 

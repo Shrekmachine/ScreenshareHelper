@@ -43,7 +43,7 @@ More in the menu:
 - **Areas**: save areas under a name and switch between them, see [Saved areas](#saved-areas).
 - **Lock onto active window** (camera and virtual monitor mode, **Ctrl+Alt+Shift+W**): share a window instead of the fixed area, see [Lock onto a window](#lock-onto-a-window).
 - **Follow active window** (camera and virtual monitor mode): always share the window you are working in, see [Follow the active window](#follow-the-active-window).
-- **Red frame around the area** (virtual monitor mode): turn the frame that marks the shared area on or off.
+- **Red frame around the area**: turn the frame that marks the shared area on or off.
 - **Mouse pointer**: draw the mouse pointer into the shared image or not (e.g. Google Meet draws its own).
 - **Start with Windows**: start the tool when you log in.
 - **Setup**: install or uninstall the virtual camera and the virtual monitor driver.
@@ -57,7 +57,7 @@ The saved areas work in all modes, but each monitor setup has its own ones. Pick
 ### Lock onto a window
 In camera and virtual monitor mode you can temporarily share a single window instead of the fixed area, without changing anything in your meeting tool. Press **Ctrl+Alt+Shift+W** (or use **Lock onto active window** in the tray menu):
 
-- The shared area jumps to the active window and follows it while you move or resize it. The red frame follows too (virtual monitor mode), and the tray menu shows a check mark.
+- The shared area jumps to the active window and follows it while you move or resize it. The red frame follows too, and the tray menu shows a check mark.
 - Press the hotkey in another window to switch to that one.
 - Press it again in the locked window to go back to the fixed area. This also happens when the window is closed or minimized, or is no longer visible (e.g. on another virtual desktop).
 
