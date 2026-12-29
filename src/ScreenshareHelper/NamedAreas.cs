@@ -88,6 +88,30 @@ namespace ScreenshareHelper
             Store(entries);
         }
 
+        /// <summary>
+        /// The monitor layout changed. A new layout takes over the areas that still lie on a monitor. A known one keeps its own,
+        /// but an area that is now shared stays linked to its app: otherwise it would show the wrong part of it without a warning.
+        /// </summary>
+        public static void CarryOver(string previousLayout, bool newLayout, List<Rectangle> monitors, params Rectangle[] shared)
+        {
+            var entries = Load();
+            var added = new List<Entry>();
+            foreach (var entry in entries.Where(e => e.Layout == previousLayout))
+            {
+                if (!AreaProfiles.TryParse(entry.Area, out var area) || !monitors.Any(m => m.Contains(area))
+                    || !newLayout && !(entry.Apps?.Count > 0 && shared.Contains(area))
+                    || entries.Any(e => IsCurrentLayout(e) && e.Area == entry.Area))
+                    continue;
+                var name = entry.Name;
+                while (entries.Concat(added).Any(e => IsCurrentLayout(e) && SameName(e.Name, name)))
+                    name += " 2";
+                added.Add(new Entry { Layout = Settings.Default.AreaLayout, Name = name, Area = entry.Area,
+                    Apps = entry.Apps?.Select(l => new Link { App = l.App, Window = l.Window }).ToList() ?? new List<Link>() });
+            }
+            if (added.Count > 0)
+                Store(entries.Concat(added).ToList());
+        }
+
         /// <summary>Renames an area, replacing one that already has the new name.</summary>
         public static void Rename(string name, string newName)
         {

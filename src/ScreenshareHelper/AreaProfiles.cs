@@ -83,6 +83,10 @@ namespace ScreenshareHelper
                 change = activeMoved ? Change.Moved : string.IsNullOrEmpty(previous) ? Change.None : Change.Kept;
             }
 
+            if (!string.IsNullOrEmpty(previous))
+                NamedAreas.CarryOver(previous, known == null, monitors,
+                    new Rectangle(s.CaptureLocation, s.CaptureSize), new Rectangle(s.VirtualMonitorLocation, s.VirtualMonitorSize));
+
             s.AreaProfiles = JsonSerializer.Serialize(profiles
                 .OrderByDescending(p => p.LastUsed)
                 .Take(MaxProfiles)

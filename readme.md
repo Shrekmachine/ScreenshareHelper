@@ -80,7 +80,7 @@ Sometimes only a part of a window is meant for the audience, e.g. the slide in P
 
 - The area is only live while the app is in this place. If the window is moved, resized, minimized or closed, the last picture stays until it is back. The frame around the area is orange then instead of red (virtual monitor mode).
 - Following and locking share only this area of the app, never the whole window.
-- Other windows of the app, e.g. the presenter view, are not shared. In another monitor setup you have to save an area for the app again.
+- Other windows of the app, e.g. the presenter view, are not shared. A new monitor setup takes over the area and its app if the area still lies on a monitor; otherwise you have to save one for the app again.
 
 A window manager like FancyZones helps to put the window in exactly the same place. Changes inside the window are not detected, e.g. if you drag the notes pane up into the area, and other apps on top of the area are visible as usual.
 
@@ -95,7 +95,7 @@ Add your mail program, finance software and the like under **Sensitive apps** in
 > **This is a safety net, not a guarantee.** The content can be visible for a fraction of a second before the tool reacts. Sensitive windows that aren't active, or sensitive content in other apps (e.g. a mail attachment opened in Excel), aren't detected. A fixed area or a window you lock yourself isn't protected.
 
 ### Different monitor setups
-The areas are remembered per monitor setup (which monitors are connected, their arrangement and resolution). If you use your laptop with different docking stations, or with the lid closed, each setup keeps its own areas and they are restored when you connect to that setup again. On a new setup the tool keeps the last areas if they still lie on a monitor; otherwise it moves them to the primary monitor and asks you to set the area.
+The areas are remembered per monitor setup (which monitors are connected, their arrangement and resolution). If you use your laptop with different docking stations, or with the lid closed, each setup keeps its own areas and they are restored when you connect to that setup again. On a new setup the tool keeps the last areas (and the saved ones) if they still lie on a monitor; otherwise it moves them to the primary monitor and asks you to set the area.
 
 ## Command Line Options / SnapToProcess
 You can create a .bat file or use a desktop shortcut to add command line options to let the tool snap to a certain process on startup.
