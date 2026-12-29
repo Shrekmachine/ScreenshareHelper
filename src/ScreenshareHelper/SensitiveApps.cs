@@ -73,7 +73,7 @@ namespace ScreenshareHelper
 
         private static string Without(string names, string name) => string.Join(";", Split(names).Where(n => !Same(n, name)));
 
-        private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+        public static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
         public static bool Contains(IEnumerable<string> names, string name) => names.Contains(name, StringComparer.OrdinalIgnoreCase);
 

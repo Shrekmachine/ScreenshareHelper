@@ -21,6 +21,7 @@ namespace ScreenshareHelper
 
         private const int UpdateIntervalMs = 100; // at most 10 updates/s while the window is dragged
         private const int CheckIntervalMs = 1000; // safety net in case an event got lost
+        private const int PlaceTolerance = 4; // pixels
         private const int FollowDelayMs = 400; // don't switch while flipping through windows with Alt+Tab
 
         /// <summary>
@@ -139,7 +140,7 @@ namespace ScreenshareHelper
             if (FollowPaused())
                 return;
             // the blocked window was closed, or the user removed the app from the list
-            if (blockedWindow != IntPtr.Zero && (!IsOnScreen(blockedWindow) || SensitiveApps.Find(blockedWindow) == null))
+            if (blockedWindow != IntPtr.Zero && (!IsOnScreen(blockedWindow) || (SensitiveApps.Find(blockedWindow) == null && !IsMisplaced(blockedWindow))))
                 Unblock();
             Follow(FindShareable(GetForegroundWindow()));
         }
@@ -157,6 +158,13 @@ namespace ScreenshareHelper
                     prompt.Hide();
                 else if (Program.TryGetWindowBounds(active, out var bounds))
                     prompt.Ask(app, bounds);
+                return;
+            }
+
+            if (IsMisplaced(active))
+            {
+                Block(active, null);
+                prompt.Hide();
                 return;
             }
 
@@ -196,9 +204,12 @@ namespace ScreenshareHelper
         /// <summary>
         /// True while the blocked app has a window in the shared area: the picture has to be frozen, because the area is
         /// captured from the screen. Counts all its windows and dialogs.
+        /// Also true while an app is not where its saved area expects it, no matter if the area is fixed or the app is locked.
         /// </summary>
         public bool MustFreeze(Rectangle sharedArea)
         {
+            if ((IsLocked && IsMisplaced(window)) || ShowsWrongPart(sharedArea))
+                return true;
             if (blockedWindow == IntPtr.Zero)
                 return false;
             bool found = false;
@@ -225,10 +236,68 @@ namespace ScreenshareHelper
             return process == null || SensitiveApps.Contains(IgnoredApps, process);
         }
 
+        /// <summary>The topmost app window that contains the whole area, with its process name and bounds. False if there is none.</summary>
+        public static bool FindAppAround(Rectangle area, out string app, out Rectangle bounds)
+        {
+            string foundApp = null;
+            var foundBounds = Rectangle.Empty;
+            EnumWindows((hwnd, _) =>
+            {
+                if (IsOnScreen(hwnd) && Program.TryGetWindowBounds(hwnd, out var windowBounds) && windowBounds.Contains(area)
+                    && FindShareable(hwnd) == hwnd && !IsIgnored(hwnd))
+                {
+                    foundApp = SensitiveApps.ProcessName(hwnd);
+                    foundBounds = windowBounds;
+                }
+                return foundApp == null;
+            }, IntPtr.Zero);
+            app = foundApp;
+            bounds = foundBounds;
+            return app != null;
+        }
+
+        /// <summary>
+        /// True if the area is linked to an app, but doesn't show the part of the app it is meant for: the app is not
+        /// running or minimised, or its topmost window in the area is misplaced.
+        /// </summary>
+        private static bool ShowsWrongPart(Rectangle area)
+        {
+            var apps = NamedAreas.Current().Where(a => a.area == area).SelectMany(a => a.apps).ToList();
+            if (apps.Count == 0)
+                return false;
+            bool inPlace = false;
+            EnumWindows((hwnd, _) =>
+            {
+                if (!IsOnScreen(hwnd) || !Program.TryGetWindowBounds(hwnd, out var bounds) || !bounds.IntersectsWith(area)
+                    || !SensitiveApps.Contains(apps, SensitiveApps.ProcessName(hwnd)))
+                    return true;
+                var main = FindShareable(hwnd);
+                if (main == IntPtr.Zero)
+                    return true; // tooltip, floating toolbar, ...
+                inPlace = !IsMisplaced(main);
+                return false;
+            }, IntPtr.Zero);
+            return !inPlace;
+        }
+
+        /// <summary>
+        /// True if the app is linked to a saved area, but the window has another position or size than back then (or it is
+        /// another kind of window, e.g. the presenter view): the area would show the wrong part of it.
+        /// </summary>
+        private static bool IsMisplaced(IntPtr hwnd)
+        {
+            if (NamedAreas.ForApp(SensitiveApps.ProcessName(hwnd)) is not (_, _, var expected))
+                return false;
+            return !Program.TryGetWindowBounds(hwnd, out var bounds)
+                || Math.Abs(bounds.Left - expected.Left) > PlaceTolerance || Math.Abs(bounds.Top - expected.Top) > PlaceTolerance
+                || Math.Abs(bounds.Right - expected.Right) > PlaceTolerance || Math.Abs(bounds.Bottom - expected.Bottom) > PlaceTolerance;
+        }
+
         private bool Lock(IntPtr newWindow)
         {
-            if (!TryGetArea(newWindow, out var area))
+            if (!TryGetArea(newWindow, out var area) || IsMisplaced(newWindow))
                 return false;
+            area = NamedAreas.ForApp(SensitiveApps.ProcessName(newWindow))?.area ?? area;
             Unlock();
             window = newWindow;
             Area = area;
@@ -277,7 +346,9 @@ namespace ScreenshareHelper
                 if (Following)
                 {
                     // right away, the question comes after the delay; also windows that can't be shared themselves
-                    BlockIfSensitive(active != IntPtr.Zero ? active : FindMain(hwnd));
+                    var blockable = active != IntPtr.Zero ? active : FindMain(hwnd);
+                    if (!BlockIfSensitive(blockable) && blockable != window && NamedAreas.ForApp(SensitiveApps.ProcessName(blockable)) != null)
+                        Block(blockable, null); // until its area is shared, the rest of the window must not be visible
                     followTimer.Stop();
                     followTimer.Start();
                 }
@@ -296,20 +367,24 @@ namespace ScreenshareHelper
                 updateTimer.Interval = UpdateIntervalMs; // restarts the timer; further events until then are covered by it
         }
 
-        /// <summary>Blocks a sensitive window that is not approved.</summary>
-        private void BlockIfSensitive(IntPtr hwnd)
+        /// <summary>Blocks a sensitive window that is not approved. False if there is nothing to block.</summary>
+        private bool BlockIfSensitive(IntPtr hwnd)
         {
             var app = hwnd == IntPtr.Zero || IsIgnored(hwnd) ? null : SensitiveApps.Find(hwnd);
-            if (app != null && !IsApproved(app))
-                Block(hwnd, app);
+            if (app == null || IsApproved(app))
+                return false;
+            Block(hwnd, app);
+            return true;
         }
 
-        private void UpdateArea()
+        public void UpdateArea()
         {
+            if (!IsLocked)
+                return;
             updateTimer.Interval = CheckIntervalMs;
             if (!TryGetArea(window, out var area))
                 Unlock();
-            else if (area == Area)
+            else if (IsMisplaced(window) || (area = NamedAreas.ForApp(SensitiveApps.ProcessName(window))?.area ?? area) == Area)
                 return;
             else
                 Area = area;

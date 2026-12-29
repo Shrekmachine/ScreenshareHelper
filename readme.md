@@ -75,6 +75,15 @@ If you jump between several windows, turn on **Follow active window** in the tra
 
 > **Privacy:** every other window you click on is shared, e.g. your mail, unless you add its app to the [sensitive apps](#sensitive-apps). Other windows on top of the shared one are visible too, see the note above.
 
+#### Only a part of an app
+Sometimes only a part of a window is meant for the audience, e.g. the slide in PowerPoint's edit view, but not the notes below it. Put the window in its place, set the area and save it with the option **Only for (app)**. For an area you already saved, choose it under **Areas** > **Only for the app in this area**; choose it again to remove the link.
+
+- The area is only live while the app is in this place. If the window is moved, resized, minimized or closed, the last picture stays until it is back. The frame around the area is orange then instead of red (virtual monitor mode).
+- Following and locking share only this area of the app, never the whole window.
+- Other windows of the app, e.g. the presenter view, are not shared. In another monitor setup you have to save an area for the app again.
+
+A window manager like FancyZones helps to put the window in exactly the same place. Changes inside the window are not detected, e.g. if you drag the notes pane up into the area, and other apps on top of the area are visible as usual.
+
 #### Sensitive apps
 Add your mail program, finance software and the like under **Sensitive apps** in the tray menu: switch to the app, then choose **Add active app**. It works in camera and virtual monitor mode and only applies to following.
 

@@ -136,10 +136,13 @@ namespace ScreenshareHelper
             var activeName = active.Contains(lastArea) ? lastArea : active.FirstOrDefault();
             var rename = new ToolStripMenuItem("Rename") { Enabled = saved.Count > 0 };
             var delete = new ToolStripMenuItem("Delete") { Enabled = saved.Count > 0 };
-            foreach (var (name, area) in saved)
+            var link = new ToolStripMenuItem("Only for the app in this area") { Enabled = saved.Count > 0 };
+            foreach (var (name, area, apps) in saved)
             {
                 var text = name.Replace("&", "&&");
-                areas.DropDownItems.Add(new ToolStripMenuItem(text, null, (s, e) =>
+                var textWithApp = apps.Count > 0 ? $"{text}  ({string.Join(", ", apps)})" : text;
+                link.DropDownItems.Add(new ToolStripMenuItem(textWithApp, null, (s, e) => owner.ToggleAppLink(name, area, apps)) { Checked = apps.Count > 0 });
+                areas.DropDownItems.Add(new ToolStripMenuItem(textWithApp, null, (s, e) =>
                 {
                     lastArea = name;
                     owner.UseNamedArea(area);
@@ -164,10 +167,14 @@ namespace ScreenshareHelper
             var current = owner.SharedArea; // a locked window can be saved, too
             areas.DropDownItems.Add(new ToolStripMenuItem("Save current area as...", null, (s, e) =>
             {
-                if (NamedAreas.AskForName("Save area") is string name)
-                    NamedAreas.Save(lastArea = name, current);
+                WindowLock.FindAppAround(current, out var app, out var bounds);
+                if (NamedAreas.AskForName("Save area", "", app, out bool linkApp) is not string name)
+                    return;
+                NamedAreas.Save(lastArea = name, current);
+                if (linkApp)
+                    NamedAreas.LinkApp(app, name, bounds);
             }) { Enabled = current.Width > 0 && current.Height > 0 });
-            areas.DropDownItems.AddRange(new ToolStripItem[] { rename, delete });
+            areas.DropDownItems.AddRange(new ToolStripItem[] { rename, delete, link });
         }
 
         /// <summary>Apps that following never shares (checked) or only after asking, see <see cref="SensitiveApps"/>.</summary>

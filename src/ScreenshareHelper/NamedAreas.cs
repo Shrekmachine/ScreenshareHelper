@@ -20,15 +20,23 @@ namespace ScreenshareHelper
             public string Layout { get; set; }
             public string Name { get; set; }
             public string Area { get; set; }
+            public List<Link> Apps { get; set; } = new List<Link>();
+        }
+
+        /// <summary>An app that is only shared through the area, and where its window has to be for that.</summary>
+        private sealed class Link
+        {
+            public string App { get; set; }
+            public string Window { get; set; }
         }
 
         /// <summary>The areas of the current monitor layout, sorted by name.</summary>
-        public static List<(string name, Rectangle area)> Current()
+        public static List<(string name, Rectangle area, List<string> apps)> Current()
         {
-            var result = new List<(string name, Rectangle area)>();
+            var result = new List<(string name, Rectangle area, List<string> apps)>();
             foreach (var entry in Load().Where(IsCurrentLayout).OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase))
                 if (AreaProfiles.TryParse(entry.Area, out var area))
-                    result.Add((entry.Name, area));
+                    result.Add((entry.Name, area, entry.Apps?.Select(l => l.App).ToList() ?? new List<string>()));
             return result;
         }
 
@@ -38,8 +46,45 @@ namespace ScreenshareHelper
         public static void Save(string name, Rectangle area)
         {
             var entries = Load();
-            entries.RemoveAll(e => IsCurrentLayout(e) && SameName(e.Name, name));
-            entries.Add(new Entry { Layout = Settings.Default.AreaLayout, Name = name, Area = AreaProfiles.Format(area.Location, area.Size) });
+            var entry = entries.FirstOrDefault(e => IsCurrentLayout(e) && SameName(e.Name, name));
+            if (entry == null)
+                entries.Add(entry = new Entry { Layout = Settings.Default.AreaLayout });
+            entry.Name = name;
+            entry.Area = AreaProfiles.Format(area.Location, area.Size);
+            Store(entries);
+        }
+
+        /// <summary>
+        /// The area an app (process name) is linked to and the window bounds it is valid for; null if there is none.
+        /// If it is only linked in another monitor layout, the bounds are empty: no window fits, so it isn't shared as a whole.
+        /// </summary>
+        public static (string name, Rectangle area, Rectangle window)? ForApp(string app)
+        {
+            if (app == null || string.IsNullOrEmpty(Settings.Default.NamedAreas))
+                return null;
+            bool linkedElsewhere = false;
+            foreach (var entry in Load())
+            {
+                if (entry.Apps?.FirstOrDefault(l => SensitiveApps.Same(l.App, app)) is not Link link)
+                    continue;
+                if (IsCurrentLayout(entry) && AreaProfiles.TryParse(entry.Area, out var area) && AreaProfiles.TryParse(link.Window, out var window))
+                    return (entry.Name, area, window);
+                linkedElsewhere = true;
+            }
+            return linkedElsewhere ? (null, Rectangle.Empty, Rectangle.Empty) : null;
+        }
+
+        /// <summary>Links an app to an area of this monitor layout (and to no other one), or removes all its links if <paramref name="name"/> is null.</summary>
+        public static void LinkApp(string app, string name, Rectangle window)
+        {
+            var entries = Load();
+            foreach (var entry in entries.Where(e => name == null || IsCurrentLayout(e)))
+            {
+                entry.Apps ??= new List<Link>();
+                entry.Apps.RemoveAll(l => SensitiveApps.Same(l.App, app));
+                if (name != null && SameName(entry.Name, name))
+                    entry.Apps.Add(new Link { App = app, Window = AreaProfiles.Format(window.Location, window.Size) });
+            }
             Store(entries);
         }
 
@@ -87,7 +132,10 @@ namespace ScreenshareHelper
         }
 
         /// <summary>Asks for the name of an area; null if cancelled. Asks before an existing one is replaced.</summary>
-        public static string AskForName(string title, string name = "")
+        public static string AskForName(string title, string name = "") => AskForName(title, name, null, out _);
+
+        /// <param name="app">If not null, the user can choose to link the area to this app.</param>
+        public static string AskForName(string title, string name, string app, out bool linkApp)
         {
             using var form = new Form
             {
@@ -108,8 +156,12 @@ namespace ScreenshareHelper
             var ok = new Button { Text = "OK", AutoSize = true, DialogResult = DialogResult.OK, Enabled = name.Trim() != "" };
             var cancel = new Button { Text = "Cancel", AutoSize = true, DialogResult = DialogResult.Cancel };
             text.TextChanged += (s, e) => ok.Enabled = text.Text.Trim() != "";
+            var link = new CheckBox { Text = $"Only for {app}: freeze the picture while its window is not in this place", AutoSize = true };
             buttons.Controls.AddRange(new Control[] { ok, cancel });
-            layout.Controls.AddRange(new Control[] { new Label { Text = "Name, e.g. PowerPoint:", AutoSize = true }, text, buttons });
+            layout.Controls.AddRange(new Control[] { new Label { Text = "Name, e.g. PowerPoint:", AutoSize = true }, text });
+            if (app != null)
+                layout.Controls.Add(link);
+            layout.Controls.Add(buttons);
             form.Controls.Add(layout);
             form.AcceptButton = ok;
             form.CancelButton = cancel;
@@ -119,8 +171,12 @@ namespace ScreenshareHelper
                 var newName = text.Text.Trim();
                 if (SameName(newName, name) || !Exists(newName) || MessageBox.Show($"Replace the area \"{newName}\"?", "ScreenshareHelper",
                         MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                {
+                    linkApp = link.Checked;
                     return newName;
+                }
             }
+            linkApp = false;
             return null;
         }
     }

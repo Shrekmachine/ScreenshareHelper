@@ -26,6 +26,14 @@ namespace ScreenshareHelper.VirtualMonitor
 
         public Rectangle Area => Rectangle.Inflate(frameBounds, -1, -1);
 
+        /// <summary>Orange instead of red: the audience sees a still picture.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        public bool Frozen
+        {
+            get => BackColor == Color.Orange;
+            set => BackColor = value ? Color.Orange : Color.Red;
+        }
+
         /// <summary>Moves the frame around another area.</summary>
         public void SetArea(Rectangle area)
         {

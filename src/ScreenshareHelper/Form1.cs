@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -401,6 +402,21 @@ namespace ScreenshareHelper
         public string LastActiveApp => windowLock.LastActiveApp;
 
         /// <summary>
+        /// Links the app around a saved area to it, or removes the link. The area is only live while the app is in its
+        /// place then, and following and locking share only this area of the app.
+        /// </summary>
+        internal void ToggleAppLink(string areaName, Rectangle area, List<string> apps)
+        {
+            if (apps.Count > 0)
+                apps.ForEach(a => NamedAreas.LinkApp(a, null, Rectangle.Empty));
+            else if (WindowLock.FindAppAround(area, out var app, out var bounds))
+                NamedAreas.LinkApp(app, areaName, bounds);
+            else
+                tray?.ShowInfo($"There is no app window around the area \"{areaName}\". Put the window in its place first.");
+            windowLock.UpdateArea();
+        }
+
+        /// <summary>
         /// Not in normal mode: there the window has the size of the area, so the shared window would keep resizing.
         /// Not during "Set area" either.
         /// </summary>
@@ -435,7 +451,7 @@ namespace ScreenshareHelper
             if (!CanLockWindow)
                 return;
             if (!windowLock.ToggleActiveWindow())
-                tray?.ShowInfo("The active window can't be shared.");
+                tray?.ShowInfo("The active window can't be shared, or it is not where its saved area expects it.");
             ApplySharedArea();
         }
 
@@ -534,6 +550,7 @@ namespace ScreenshareHelper
             }
             else if (areaFrame.Area != area)
                 areaFrame.SetArea(area);
+            areaFrame.Frozen = windowLock.MustFreeze(area);
             // other topmost windows (e.g. the Teams sharing bar) may have covered the frame
             if (Environment.TickCount64 - areaFrameOnTop > 1000)
             {

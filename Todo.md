@@ -30,6 +30,7 @@ Priority: 🔴 high · 🟡 medium · 🟢 nice to have
 - [ ] 🟢 README: fix typos, add a GIF/screenshot of the tool in action.
 
 ## Done
+- [x] Saved areas can be linked to an app: the picture is frozen while its window is not in its place, following and locking share only this area
 - [x] Red frame around the shared area in all modes, not only for the virtual monitor
 - [x] `CommandLineParser` 2.8.0 → 2.9.1, `Vortice.Direct3D11` 3.8.3 → 3.9.0 (Dependabot, #35, #36)
 - [x] Normal mode: a window that overlaps its capture area never mirrors itself, that part of the picture stays gray (`OwnWindowMask`, #27); it stays where it is in the z-order

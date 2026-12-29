@@ -197,7 +197,10 @@ namespace ScreenshareHelper.VirtualMonitor
                 areaFrame?.BringToTop();
             }
 
-            if (MustFreeze?.Invoke(area) == true)
+            bool frozen = MustFreeze?.Invoke(area) == true;
+            if (areaFrame != null)
+                areaFrame.Frozen = frozen;
+            if (frozen)
                 return;
 
             if (frame == null || frame.Size != area.Size)

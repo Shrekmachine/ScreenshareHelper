@@ -8,7 +8,7 @@ Small Windows Forms tool (.NET 10, `net10.0-windows`) that mirrors a chosen scre
 - `src/ScreenshareHelper/Options.cs` – command line options (`-n`, `-i`, `--color`; hidden `--install-camera`/`--uninstall-camera` used for the elevated restart). Everything else is in the tray menu
 - `src/ScreenshareHelper/Form1.cs` – the capture window and mode logic (`AppMode`: Normal / Camera / VirtualMonitor, remembered in settings; window hidden in camera/vmon mode except for "Set area"): timer-driven rendering, mouse pointer mirroring, "Set" button, position persistence
 - `src/ScreenshareHelper/AreaProfiles.cs` – areas (absolute desktop coordinates) remembered per monitor layout; checked at start and on `DisplaySettingsChanged` (debounced)
-- `src/ScreenshareHelper/NamedAreas.cs` – areas saved under a name (per monitor layout, shared by all modes), name prompt
+- `src/ScreenshareHelper/NamedAreas.cs` – areas saved under a name (per monitor layout, shared by all modes), apps linked to them, name prompt
 - `src/ScreenshareHelper/WindowLock.cs` – camera/vmon mode: shared area follows a locked window or whichever window is active (WinEvent hooks, ignore list), global hotkey; the area is temporary, never saved in the settings
 - `src/ScreenshareHelper/SensitiveApps.cs` – apps added by the user that following never shares or asks about first, `SharePrompt` (not activated, not captured)
 - `src/ScreenshareHelper/TrayIcon.cs` – tray menu: mode switch, Set area, saved areas, window lock / follow, red frame / mouse toggles, Start with Windows (HKCU Run key), Setup (install/uninstall camera and Parsec driver), Exit
