@@ -468,6 +468,30 @@ namespace ScreenshareHelper
         }
         #endregion
 
+        /// <summary>The app was started a second time (called from another thread): show that it is already running.</summary>
+        internal void OnStartedAgain()
+        {
+            try
+            {
+                BeginInvoke(new Action(() =>
+                {
+                    if (closing)
+                        return;
+                    tray?.ShowInfo("ScreenshareHelper is already running. Click this icon for the menu.");
+                    if (mode == AppMode.Normal)
+                    {
+                        if (WindowState == FormWindowState.Minimized)
+                            WindowState = FormWindowState.Normal;
+                        Activate();
+                    }
+                }));
+            }
+            catch (InvalidOperationException)
+            {
+                // no window yet or not anymore
+            }
+        }
+
         /// <summary>Shows the window to place it over the area to share (normal mode: just brings it to the front).</summary>
         public void BeginSetArea()
         {
@@ -1024,6 +1048,16 @@ namespace ScreenshareHelper
         private void Form1_Activated(object sender, EventArgs e)
         {
             isActive = true;
+            if (WindowState == FormWindowState.Minimized)
+            {
+                // being restored, but WinForms doesn't know yet: changing the style now would minimise the window again
+                BeginInvoke(new Action(() =>
+                {
+                    if (isActive && WindowState != FormWindowState.Minimized)
+                        Form1_Activated(sender, e);
+                }));
+                return;
+            }
             UpdateSizeBox();
             UpdateControlsVisibility();
             Invalidate();

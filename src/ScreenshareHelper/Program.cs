@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Configuration;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -45,6 +46,13 @@ namespace ScreenshareHelper
                 return;
             }
 
+            using var running = ClaimSingleInstance();
+            if (running == null)
+            {
+                Console.Error.WriteLine("ScreenshareHelper is already running.");
+                return;
+            }
+
             KeepSettingsOfPreviousVersion();
 
             parserResult.WithParsed(o =>
@@ -68,8 +76,37 @@ namespace ScreenshareHelper
             Application.SetCompatibleTextRenderingDefault(false);
             CopyMouse = Settings.Default.CopyMouse;
             var form = new Form1();
+            var wait = ThreadPool.RegisterWaitForSingleObject(running, (s, timedOut) => form.OnStartedAgain(), null, Timeout.Infinite, false);
             Application.Run(form);
+            wait.Unregister(null);
             form.ReleaseCaptureResources();
+        }
+
+        /// <summary>
+        /// Several instances would overwrite each other's settings and compete for the virtual camera and monitor.
+        /// Null if the app is already running in this session; that instance is told to show itself.
+        /// </summary>
+        private static EventWaitHandle ClaimSingleInstance()
+        {
+            // retry for a moment: the other instance may just be closing (removing the virtual monitor takes a while)
+            for (int attempt = 0; attempt < 15; attempt++)
+            {
+                try
+                {
+                    var handle = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\ScreenshareHelper", out bool createdNew);
+                    if (createdNew)
+                        return handle;
+                    if (attempt == 0)
+                        handle.Set();
+                    handle.Dispose();
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    // the other instance runs as administrator
+                }
+                Thread.Sleep(200);
+            }
+            return null;
         }
 
         /// <summary>

@@ -107,6 +107,8 @@ Use process name or better process ID (MainWindow process ID) to accomplish this
 
 Everything else is in the [tray menu](#tray-icon--modes).
 
+The tool only runs once: if you start it again, the running instance shows a notification, and the command line options are ignored.
+
 Examples
 ```
 ScreenshareHelper.exe -n notepad2
